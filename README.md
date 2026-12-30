@@ -46,6 +46,16 @@ This is the setup it was tested with. One copy is enough for the whole game. To 
 
 **Important:** `player.img` in your mod's folder must be a folder. If you put a `player.img` archive file there, Mod Loader replaces the game's whole archive with it, and an incomplete archive crashes the game.
 
+## Antivirus warning
+
+Microsoft Defender may flag `ClothesDirLimit.asi` as `Trojan:Win32/Wacatac.B!ml`. This is a false positive. `!ml` in the name means a machine learning guess, not a virus that was found: the plugin changes the game's memory, and the file has no paid digital signature.
+
+- As of 2026-12-30, 1 antivirus out of 69 flags it: [VirusTotal report](https://www.virustotal.com/gui/file/e426441c0a76f0f18a5717c3a975c969947e7a5a1e34b1a5155db1ff46ac6c27).
+- The plugin does not use the network, write files or touch the registry. All of its code is in `src\ClothesDirLimit.cpp`, so you can read it and build it yourself.
+- SHA-256 of the file: `e426441c0a76f0f18a5717c3a975c969947e7a5a1e34b1a5155db1ff46ac6c27`
+
+If Defender has removed the file, you can restore it in Protection history. Only do that if you downloaded the mod from GitHub or LibertyCity and the checksum matches.
+
 ## How to check that it works
 
 The number of loaded entries is in memory at `0xBC12C8` (4 bytes). You can read it from CLEO:
@@ -87,29 +97,31 @@ Before changing anything, the plugin compares all four instructions with the ori
 
 ## Building from source
 
-The source is `ClothesDirLimit.ps1`, a PowerShell script that assembles the finished `.asi` from commented machine instructions. No compiler is needed.
+The source is `src\ClothesDirLimit.cpp`. You need Visual Studio or Build Tools with the C++ desktop component.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\ClothesDirLimit.ps1 -OutFile "$PWD\ClothesDirLimit.asi"
+Open **x86 Native Tools Command Prompt for VS** and run:
+
+```
+src\build.cmd
 ```
 
-Give `-OutFile` a full path. With an unmodified source you get exactly the same file as the one in this folder.
+The finished `ClothesDirLimit.asi` appears in the `src` folder.
 
 ### Setting a different limit
 
-Change two values in the source:
+Change the number in `kEntries = 1024` and rebuild. Values other than 1024 have not been tested.
 
-1. `1024` on the line commented `push imm32 -> 1024`: the number of entries.
-2. `0x8010` on the `Put-Sec 2 '.data'` line: the memory size, which is `entries * 32 + 16`.
+## Changes
 
-This works up to **1151**. To go higher, you also have to move the `.reloc` section (`0xC000`, used in two places) and increase the image size (`0xD000`). Values other than 1024 have not been tested.
+- **1.1**: rewritten in C++ and built with a regular compiler. Version 1.0 was assembled byte by byte by a script, and some antiviruses took it for a packed file. The limit and the way it works are the same.
+- **1.0**: first version.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `ClothesDirLimit.asi` | the ready-to-use plugin |
-| `ClothesDirLimit.ps1` | the source |
+| `src` | the source and the build script |
 | `README.ru.md`, `README.md` | documentation |
 | `LICENSE` | full text of the GPL 3.0 |
 
